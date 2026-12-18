@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabata">
+<meta name="theme-color" content="#2a2a2c">
+<title>Timer Tabata</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="claude:search" content="Timer per allenamento Tabata e a intervalli. Si impostano durata totale, tempo di lavoro e di recupero, poi parte un conto alla rovescia di 10 secondi con bip negli ultimi tre secondi. Stile elegante e sobrio: numeri grandi con caratteri serif, schermo in toni profondi diversi per lavoro e recupero, anello sottile di avanzamento e punti dei round, suono finale diverso. Firmata faustokky. Simile a un interval timer o HIIT timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141518);--ink:light-dark(#16171a,#f1efe9);--muted:light-dark(#6e6f74,#9b9ca2);--line:light-dark(#e3e3e0,#2b2c31);--soft:light-dark(#f5f5f3,#1c1d21);--acc:light-dark(#16171a,#f1efe9);--work:#7d1d2c;--rest:#17405a;--prep:#2a2a2c;--done:#244f3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.55 Jost,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.d{font-family:"Playfair Display",Georgia,serif;font-weight:400}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:52px;padding:0 24px;font-weight:400}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* Setup */
+#setup{min-height:100%;display:flex;flex-direction:column}
+.hero{padding:calc(env(safe-area-inset-top) + 40px) 24px 8px;max-width:520px;width:100%;margin:0 auto}
+h1{font-size:clamp(48px,15vw,68px);line-height:1.02;margin:0;font-weight:400}
+h1 span{display:block;font:300 15px/1.4 Jost,sans-serif;letter-spacing:.02em;color:var(--muted);margin-top:10px}
+.hero p{margin:18px 0 0;color:var(--muted);max-width:34ch}
+.body{max-width:520px;width:100%;margin:0 auto;padding:20px 24px calc(env(safe-area-inset-bottom) + 24px);flex:1;display:flex;flex-direction:column}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.presets button{min-height:40px;padding:0 16px;background:none;color:var(--ink);border:1px solid var(--line);font-size:14px}
+.presets button>b{font-weight:400}
+.field{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.field:last-of-type{border-bottom:1px solid var(--line)}
+.field label{font-size:24px;line-height:1.1;position:relative;padding-left:18px}
+.field label::before{content:"";position:absolute;left:0;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.field small{display:block;color:var(--muted);font:300 13px/1.4 Jost,sans-serif}
+.step{display:flex;align-items:center;gap:4px}
+.step button{min-height:44px;width:44px;padding:0;background:none;color:var(--ink);border:1px solid var(--line);font-size:20px;line-height:1;font-weight:300}
+.step input{width:76px;height:48px;text-align:center;font:400 32px "Playfair Display",Georgia,serif;border:0;background:none;color:var(--ink);font-variant-numeric:lining-nums tabular-nums}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:22px 0 24px}
+.summary div{padding:0 0 0 14px;border-left:1px solid var(--line)}
+.summary div:first-child{padding-left:0;border:0}
+.summary b{display:block;font:400 30px/1.1 "Playfair Display",Georgia,serif;font-variant-numeric:lining-nums}
+.summary span{font-size:13px;color:var(--muted)}
+#go{width:100%;min-height:64px;font-size:22px;background:var(--acc);color:var(--bg);letter-spacing:.02em}
+#go:active{opacity:.85}
+.note{font-size:13px;color:var(--muted);margin-top:16px}
+.sign{margin-top:auto;padding-top:28px;text-align:center;color:var(--muted);font-size:13px;letter-spacing:.04em}
+.sign b{font:italic 400 16px "Playfair Display",Georgia,serif;color:var(--ink);letter-spacing:0}
+
+/* Run */
+#run{position:fixed;inset:0;display:none;flex-direction:column;color:#f4f1ea;background:var(--prep);transition:background-color .6s ease;padding:calc(env(safe-area-inset-top) + 18px) 24px calc(env(safe-area-inset-bottom) + 20px)}
+#run.on{display:flex}
+#run[data-p=prep]{background-color:var(--prep)}
+#run[data-p=work]{background-color:var(--work)}
+#run[data-p=rest]{background-color:var(--rest)}
+#run[data-p=done]{background-color:var(--done)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#round{font-size:22px;line-height:1}
+#elapsed{font-size:15px;font-variant-numeric:tabular-nums;opacity:.75}
+#dots{display:flex;gap:6px;margin:14px 0 0;justify-content:center;flex-wrap:wrap}
+#dots i{width:6px;height:6px;border-radius:50%;border:1px solid currentColor;opacity:.55}
+#dots i.x{background:currentColor;opacity:.8}#dots i.c{background:currentColor;opacity:1;transform:scale(1.35)}
+.mid{flex:1;display:grid;place-items:center;text-align:center}
+.ring{position:relative;width:min(84vw,60vh,430px);aspect-ratio:1;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:1.4}
+.ring .bgc{stroke:currentColor;opacity:.18}
+.ring .fg{stroke:currentColor;stroke-width:2.2;stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.inner{display:grid;justify-items:center}
+#phase{font:300 15px Jost,sans-serif;letter-spacing:.22em;text-transform:uppercase;opacity:.85}
+#count{font-size:clamp(110px,36vw,220px);line-height:1;font-variant-numeric:lining-nums tabular-nums;margin:6px 0 4px}
+#next{font-size:15px;opacity:.7;min-height:1.5em}
+.tot{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;opacity:.85}
+.tot b{font-weight:300}
+.tot span{font-variant-numeric:tabular-nums}
+.bar{height:2px;background:rgba(255,255,255,.2);overflow:hidden;margin:10px 0 18px}
+.bar i{display:block;height:100%;width:0;background:currentColor}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ctl button{min-height:56px;font-size:17px;background:none;color:inherit;border:1px solid rgba(255,255,255,.45)}
+#wl{font-size:12px;opacity:.6;text-align:center;margin-top:10px;min-height:1.2em}
+@keyframes pop{from{opacity:.35}to{opacity:1}}
+#count.pop{animation:pop .45s ease-out}
+@media (prefers-reduced-motion:reduce){#run{transition:none}#count.pop{animation:none}.ring .fg{transition:none}}
+</style>
+</head>
+<body>
+
+<main id="setup">
+  <header class="hero">
+    <h1 class="d">Tabata<span>Timer a intervalli</span></h1>
+    <p>Imposta i tempi e premi Inizia. Hai dieci secondi per prepararti.</p>
+  </header>
+  <div class="body">
+    <div class="presets" id="presets"></div>
+
+    <div class="field" style="--c:var(--ink)">
+      <label for="total" class="d">Totale<small>minuti</small></label>
+      <div class="step"><button type="button" data-t="total" data-d="-1" aria-label="Meno">−</button><input id="total" type="number" inputmode="numeric" min="1" max="120" value="4"><button type="button" data-t="total" data-d="1" aria-label="Più">+</button></div>
+    </div>
+    <div class="field" style="--c:var(--work)">
+      <label for="work" class="d">Lavoro<small>secondi</small></label>
+      <div class="step"><button type="button" data-t="work" data-d="-5" aria-label="Meno">−</button><input id="work" type="number" inputmode="numeric" min="1" max="600" value="20"><button type="button" data-t="work" data-d="5" aria-label="Più">+</button></div>
+    </div>
+    <div class="field" style="--c:var(--rest)">
+      <label for="rest" class="d">Recupero<small>secondi</small></label>
+      <div class="step"><button type="button" data-t="rest" data-d="-5" aria-label="Meno">−</button><input id="rest" type="number" inputmode="numeric" min="0" max="600" value="10"><button type="button" data-t="rest" data-d="5" aria-label="Più">+</button></div>
+    </div>
+
+    <div class="summary" id="summary"></div>
+    <button id="go" type="button">Inizia</button>
+    <p class="note">Alza il volume: se il telefono è in modalità silenziosa i segnali potrebbero non sentirsi.</p>
+    <p class="sign">un'app di <b>faustokky</b></p>
+  </div>
+</main>
+
+<section id="run" data-p="prep" aria-live="polite">
+  <div class="top"><span id="round" class="d"></span><span id="elapsed"></span></div>
+  <div id="dots"></div>
+  <div class="mid">
+    <div class="ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bgc" cx="50" cy="50" r="47"/><circle class="fg" id="arc" cx="50" cy="50" r="47" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
+      <div class="inner">
+        <div id="phase">Preparati</div>
+        <div id="count" class="d">10</div>
+        <div id="next"></div>
+      </div>
+    </div>
+  </div>
+  <div class="tot"><b>Totale</b><span id="left"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="ctl">
+    <button id="pause" type="button">Pausa</button>
+    <button id="stop" type="button">Stop</button>
+  </div>
+  <div id="wl"></div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const PREP = 10;
+const presets = [
+  {n:'Tabata classico 4′', t:4, w:20, r:10},
+  {n:'8 minuti 30/15', t:8, w:30, r:15},
+  {n:'12 minuti 40/20', t:12, w:40, r:20}
+];
+$('presets').innerHTML = presets.map((p,i)=>`<button type="button" data-p="${i}"><b>${p.n}</b></button>`).join('');
+
+// Settings memory
+const KEY='tabata-settings-v1';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){$('total').value=s.t;$('work').value=s.w;$('rest').value=s.r;}}catch(e){}
+const val = id => Math.max(+$(id).min, Math.min(+$(id).max, Math.round(+$(id).value||0)));
+const save = () => {try{localStorage.setItem(KEY,JSON.stringify({t:val('total'),w:val('work'),r:val('rest')}))}catch(e){}};
+const fmt = s => {s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+function summary(){
+  const T=val('total')*60,w=val('work'),r=val('rest');
+  const rounds=Math.ceil(T/(w+r||1));
+  $('summary').innerHTML=[[rounds,'round'],[fmt(T),'durata'],[w+'/'+r,'lavoro/rec.']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+}
+document.addEventListener('input',e=>{if(e.target.matches('input')){summary();save();}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){const i=$(b.dataset.t);i.value=Math.max(+i.min,Math.min(+i.max,(+i.value||0)+ +b.dataset.d));summary();save();}
+  if(b.dataset.p!==undefined&&b.closest('#presets')){const p=presets[+b.dataset.p];$('total').value=p.t;$('work').value=p.w;$('rest').value=p.r;summary();save();}
+});
+summary();
+
+// ---------- Audio ----------
+let ac=null;
+function unlockAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C();}
+  if(ac&&ac.state!=='running') ac.resume().catch(()=>{});
+  if(ac){ // silent blip to fully unlock on iOS
+    const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0.0001;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+0.02);
+  }
+}
+function tone(freq,dur,at=0,vol=0.6,type='square'){
+  if(!ac)return;
+  const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);
+  g.gain.setValueAtTime(vol,t+dur-0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+0.02);
+}
+const beepShort=()=>tone(880,0.12);              // ultimi 3 secondi
+const beepGo=()=>tone(1320,0.35);                // inizio lavoro
+const beepRest=()=>tone(660,0.25,0,0.5);          // inizio recupero
+const beepEnd=()=>{ // fine allenamento: melodia ascendente
+  [[523,0],[659,.18],[784,.36],[1047,.54]].forEach(([f,a])=>tone(f,.22,a,.55,'triangle'));
+  tone(1047,.7,.8,.6,'triangle');
+};
+
+// ---------- Wake lock ----------
+let lock=null;
+async function keepAwake(){
+  try{
+    if('wakeLock' in navigator){lock=await navigator.wakeLock.request('screen');$('wl').textContent='Schermo sempre acceso attivo';lock.addEventListener('release',()=>{lock=null;});}
+    else $('wl').textContent='Il blocco schermo automatico non si può disattivare qui: vedi note';
+  }catch(e){$('wl').textContent='Schermo acceso non disponibile qui: imposta Blocco automatico su Mai';}
+}
+function releaseAwake(){try{lock&&lock.release();}catch(e){}lock=null;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state&&!state.paused&&!state.finished)keepAwake();});
+
+// ---------- Timer ----------
+let state=null,raf=0;
+function plan(T,w,r){ // lista di fasi dopo la preparazione, tagliata al tempo totale
+  const ph=[];let t=0,n=0;
+  while(t<T){n++;
+    const wd=Math.min(w,T-t);ph.push({k:'work',s:t,d:wd,n});t+=wd;
+    if(t>=T||r<=0)continue;
+    const rd=Math.min(r,T-t);ph.push({k:'rest',s:t,d:rd,n});t+=rd;
+  }
+  return {ph,rounds:n};
+}
+function start(){
+  unlockAudio();save();
+  const T=val('total')*60,w=val('work'),r=val('rest');
+  const {ph,rounds}=plan(T,w,r);
+  state={T,ph,rounds,t0:performance.now(),pausedAt:0,paused:false,finished:false,lastKey:'',lastSec:null};
+  $('setup').style.display='none';$('run').classList.add('on');$('pause').textContent='Pausa';
+  keepAwake();tick();
+}
+function elapsed(){return ((state.paused?state.pausedAt:performance.now())-state.t0)/1000;}
+function where(e){
+  if(e<PREP)return {k:'prep',rem:PREP-e,i:-1};
+  const x=e-PREP;
+  if(x>=state.T)return {k:'done',rem:0,i:state.ph.length};
+  let i=state.ph.findIndex(p=>x<p.s+p.d);
+  const p=state.ph[i];return {k:p.k,rem:p.s+p.d-x,i,p};
+}
+const label={prep:'Preparati',work:'Lavoro',rest:'Recupero',done:'Finito!'};
+function tick(){
+  cancelAnimationFrame(raf);
+  if(!state)return;
+  const e=elapsed(),w=where(e),sec=Math.ceil(w.rem);
+  const key=w.k+':'+w.i;
+  if(key!==state.lastKey){ // cambio fase
+    if(state.lastKey){ if(w.k==='work')beepGo(); else if(w.k==='rest')beepRest(); }
+    if(w.k==='done'){finish();}
+    state.lastKey=key;state.lastSec=null;
+  }
+  if((w.k==='prep'||w.k==='rest')&&sec<=3&&sec>=1&&sec!==state.lastSec&&!state.paused)beepShort();
+  state.lastSec=sec;
+  render(e,w,sec);
+  if(!state.finished&&!state.paused)raf=requestAnimationFrame(tick);
+}
+// Fallback in caso requestAnimationFrame rallenti
+setInterval(()=>{if(state&&!state.paused&&!state.finished)tick();},200);
+
+function render(e,w,sec){
+  $('run').dataset.p=w.k;
+  $('phase').textContent=label[w.k];
+  const x=Math.max(0,Math.min(state.T,e-PREP));
+  $('elapsed').textContent=fmt(x);
+  $('left').textContent=w.k==='prep'?fmt(state.T):'− '+fmt(state.T-x);
+  $('prog').style.width=(x/state.T*100)+'%';
+  const dur=w.k==='prep'?PREP:w.k==='done'?1:w.p.d;
+  $('arc').setAttribute('stroke-dashoffset',w.k==='done'?0:(100-w.rem/dur*100).toFixed(2));
+  const cur=w.k==='prep'?0:w.k==='done'?state.rounds+1:w.p.n;
+  if(state.dotsN!==cur){state.dotsN=cur;$('dots').innerHTML=Array.from({length:Math.min(state.rounds,40)},(_,j)=>`<i class="${j+1<cur?'x':j+1===cur?'c':''}"></i>`).join('');}
+  const c=$('count'),txt=w.k==='done'?'✓':(sec>=60?fmt(sec):String(sec));
+  if(c.textContent!==txt&&sec<=3){c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');}
+  $('round').textContent=w.k==='prep'?`${state.rounds} round`:w.k==='done'?`${state.rounds} round fatti`:`Round ${w.p.n}/${state.rounds}`;
+  c.textContent=txt;
+  const nx=state.ph[w.i+1];
+  $('next').textContent=w.k==='done'?'Ottimo lavoro':w.k==='prep'?'Si parte con il lavoro':nx?`Poi: ${label[nx.k].toLowerCase()} ${nx.d}s`:'Ultimo intervallo';
+  if(w.k==='done')$('next').textContent='Ottimo lavoro · faustokky';
+}
+function finish(){
+  state.finished=true;beepEnd();
+  $('pause').textContent='Ricomincia';$('stop').textContent='Chiudi';
+  if(navigator.vibrate)navigator.vibrate([300,150,300]);
+  releaseAwake();
+}
+$('go').addEventListener('click',start);
+$('pause').addEventListener('click',()=>{
+  if(!state)return;
+  if(state.finished){$('stop').textContent='Stop';start();return;}
+  unlockAudio();
+  if(state.paused){state.t0+=performance.now()-state.pausedAt;state.paused=false;$('pause').textContent='Pausa';keepAwake();tick();}
+  else{state.pausedAt=performance.now();state.paused=true;$('pause').textContent='Riprendi';$('phase').textContent='In pausa';}
+});
+$('stop').addEventListener('click',()=>{
+  state=null;cancelAnimationFrame(raf);releaseAwake();
+  $('run').classList.remove('on');$('setup').style.display='';$('stop').textContent='Stop';
+});
+}
+</script>
+</body>
+</html>
